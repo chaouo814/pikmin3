@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>花田庫存</title>
+<style>
+:root{--bg:#f6f6f7;--card:#fff;--ink:#1c1c1e;--sub:#8a8a8e;--line:#e6e6e9;--low:#e5484d}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--card:#232326;--ink:#f2f2f4;--sub:#98989f;--line:#333338;--low:#ff6b70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 14px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:1.3rem;margin:0;font-weight:700;letter-spacing:.02em}
+.mode{font-size:.78rem;color:var(--sub);margin-top:2px}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:.85rem;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:16px;padding:12px 4px;margin-bottom:14px}
+.stat{text-align:center;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{display:block;font-size:1.05rem}
+.stat span{font-size:.7rem;color:var(--sub)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tools select{flex:1}
+.tools input,.tools select{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-width:0}
+.tools input{flex:1 1 100%}
+.chips{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.chip.on{border-color:var(--ink);font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 6px}
+.grp{background:var(--card);border-radius:18px;padding:12px 6px 16px;margin-bottom:12px}
+.grp h3{margin:0 0 8px 10px;font-size:.92rem}
+.cell.empty{opacity:.4;filter:grayscale(1);pointer-events:none}
+.cell{background:none;border:0;padding:0;text-align:center;cursor:default}
+.top{font-size:.72rem;color:var(--sub);height:1.1em}
+.ball{position:relative;width:min(100%,86px);aspect-ratio:1;margin:4px auto 6px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#e9e9ee 72%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 5px 12px rgba(0,0,0,.07)}
+.ball i{position:absolute;inset:27%;border-radius:50%;background:var(--c);box-shadow:inset -3px -4px 8px rgba(0,0,0,.12)}
+.badge{position:absolute;right:-4px;bottom:-2px;background:var(--card);border-radius:999px;padding:1px 7px;font-size:.78rem;font-weight:700;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.cell.low .badge{color:var(--low)}
+.cell.low .top{color:var(--low)}
+.name{font-size:.78rem;line-height:1.25;padding:0 2px}
+body.admin .cell{cursor:pointer}
+#msg{font-size:.8rem;color:var(--sub);min-height:1.2em;margin-bottom:8px}
+.foot{text-align:center;font-size:.75rem;color:var(--sub);margin-top:28px}
+dialog{border:0;border-radius:20px;padding:20px;width:min(92vw,340px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog label{display:block;font-size:.8rem;color:var(--sub);margin:12px 0 4px}
+dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+dialog textarea{height:150px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ===== 活力版 ===== */
+body{background:radial-gradient(620px 260px at 15% -60px,rgba(255,122,156,.20),transparent 70%),radial-gradient(540px 240px at 95% -40px,rgba(75,155,255,.18),transparent 70%),radial-gradient(400px 200px at 60% -80px,rgba(246,199,68,.18),transparent 70%),var(--bg);background-repeat:no-repeat}
+h1{font-size:1.45rem}
+.gt{background:linear-gradient(90deg,#ff6f91,#f6a623 50%,#3d8bfd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.pri{background:linear-gradient(135deg,#ff6f91,#f6a623);border:0;color:#fff;box-shadow:0 4px 12px rgba(255,111,145,.35)}
+.btn{transition:transform .15s}.btn:active{transform:scale(.95)}
+.stats{box-shadow:0 6px 20px rgba(0,0,0,.05)}
+.stat:nth-child(1) b{color:#3d8bfd}.stat:nth-child(2) b{color:#ff6f91}.stat:nth-child(3) b{color:#f0a500}.stat:nth-child(4) b{color:var(--low)}
+.chip{transition:transform .15s}.chip:hover{transform:translateY(-2px)}
+.chip.on{background:var(--ink);color:var(--bg)}
+.grp{box-shadow:0 6px 20px rgba(0,0,0,.05);animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+.grp h3{display:flex;align-items:center;gap:6px}
+.grp h3::before{content:"";width:6px;height:14px;border-radius:3px;background:linear-gradient(#ff6f91,#f6a623)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.ball{transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.ball::after{content:"";position:absolute;left:17%;top:11%;width:32%;height:18%;border-radius:50%;background:rgba(255,255,255,.75);transform:rotate(-28deg);filter:blur(1px)}
+.cell:hover .ball{transform:translateY(-4px) scale(1.08)}
+.cell:active .ball{transform:scale(.94)}
+.cell.max .ball{box-shadow:inset 0 0 0 2px #f6c744,0 0 0 4px rgba(246,199,68,.28),0 5px 12px rgba(0,0,0,.07)}
+.cell.max .name::after{content:" ✨"}
+.cell.low .badge{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 主題 ===== */
+.themeSel{margin-top:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:.78rem}
+
+/* 皮克敏遊戲風 */
+html[data-theme=game]{--bg:#6fb85a;--card:#e9f7f5;--ink:#2b3a2e;--sub:#5f7d6c;--line:#cfe8e3;--low:#e0463d}
+html[data-theme=game] body{background:radial-gradient(circle at 20% 30%,#ffd84a 0 3px,transparent 4px) 0 0/90px 90px,radial-gradient(circle at 70% 60%,#ff7a9c 0 3px,transparent 4px) 0 0/120px 120px,radial-gradient(circle at 45% 85%,#fff 0 3px,transparent 4px) 0 0/100px 100px,linear-gradient(#58a84a,#86cf72);background-attachment:fixed}
+html[data-theme=game] .gt{background:none;-webkit-text-fill-color:#fff;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+html[data-theme=game] .mode,html[data-theme=game] #msg,html[data-theme=game] .foot{color:rgba(255,255,255,.92)}
+html[data-theme=game] .stats,html[data-theme=game] .chip,html[data-theme=game] .tools input,html[data-theme=game] .tools select,html[data-theme=game] .btn,html[data-theme=game] .themeSel{background:#fff}
+html[data-theme=game] .btn.pri{background:linear-gradient(#ffb84d,#ff8f3d);color:#fff;box-shadow:0 3px 0 #d96f1f}
+html[data-theme=game] .grp{border-radius:26px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+html[data-theme=game] .grp h3::before{background:#58a84a}
+html[data-theme=game] .chip.on{background:#2b3a2e;color:#fff}
+
+/* 手帳粉嫩 */
+html[data-theme=pink]{--bg:#fff3ea;--card:#fffdf9;--ink:#5a4040;--sub:#b08f8f;--line:#f4cfd3}
+html[data-theme=pink] body{background:radial-gradient(#ffd0d9 1.6px,transparent 2.2px) 0 0/22px 22px,#fff3ea}
+html[data-theme=pink] .gt{background:linear-gradient(90deg,#ff8fab,#ffb26b);-webkit-background-clip:text;background-clip:text}
+html[data-theme=pink] .grp,html[data-theme=pink] .stats{border:2px dashed var(--line);box-shadow:none;border-radius:22px}
+html[data-theme=pink] .grp h3::before{width:30px;height:14px;border-radius:2px;background:rgba(255,160,180,.65);transform:rotate(-6deg)}
+html[data-theme=pink] .btn.pri{background:#ff8fab;box-shadow:0 3px 0 #e56f8f}
+
+/* 深色質感 */
+html[data-theme=dark]{--bg:#0e1014;--card:#1a1d24;--ink:#eef0f5;--sub:#8b93a3;--line:#2a2f3a;--low:#ff6b70}
+html[data-theme=dark] body{background:radial-gradient(520px 240px at 15% -40px,rgba(120,90,255,.38),transparent 70%),radial-gradient(480px 220px at 92% -30px,rgba(0,200,255,.26),transparent 70%),#0e1014;background-repeat:no-repeat}
+html[data-theme=dark] .gt{background:linear-gradient(90deg,#4de0ff,#9b7bff 50%,#ff6fd8);-webkit-background-clip:text;background-clip:text}
+html[data-theme=dark] .grp,html[data-theme=dark] .stats{border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+html[data-theme=dark] .ball{background:radial-gradient(circle at 35% 28%,#3b404c,#1b1e25 72%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 16px color-mix(in srgb,var(--c) 50%,transparent)}
+html[data-theme=dark] .ball::after{background:rgba(255,255,255,.3)}
+html[data-theme=dark] .btn.pri{background:linear-gradient(135deg,#7b5cff,#2bc4ff);box-shadow:0 4px 14px rgba(90,120,255,.45)}
+html[data-theme=dark] .grp h3::before{background:linear-gradient(#4de0ff,#9b7bff)}
+
+/* ===== 緊湊列表 ===== */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.cards .grp{margin:0}
+.cg{padding:10px 12px 6px}
+.cg.wide{grid-column:1/-1}
+.cg h3{font-size:.95rem;margin:0 0 4px}
+.cg h3::before{display:none}
+.tb{width:100%;border-collapse:separate;border-spacing:0 6px;text-align:center}
+.tb th{font-size:.7rem;color:var(--sub);font-weight:700}
+.tb td{font-weight:800;font-size:.95rem}
+.tb td:first-child{text-align:left;font-weight:600;font-size:.82rem}
+.tb tr[data-i]{cursor:default}
+body.admin .tb tr[data-i]{cursor:pointer}
+.tb tr.low td:not(:first-child){color:var(--low)}
+.pill{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 10px 2px 6px;font-weight:700;font-size:.82rem;color:#fff;background:var(--c)}
+.pill b{font-weight:400;font-size:.8em}
+.pill.w{background:#fff;color:#5a4a30;box-shadow:inset 0 0 0 2px #dccba6}
+.pill.w b{color:#c9b6e8}
+.pill.y{color:#5a4300}
+.tb tr.max .pill{box-shadow:0 0 0 2px rgba(246,199,68,.7)}
+.tb tr.max .pill.w{box-shadow:inset 0 0 0 2px #dccba6,0 0 0 2px rgba(246,199,68,.7)}
+
+/* ===== 奶油手帳（預設）整體風格 ===== */
+html[data-theme=clean]{--bg:#fdf1de;--card:#fffdf8;--ink:#2b4a3c;--sub:#a08c72;--line:#f2dcc0;--low:#e5484d}
+html[data-theme=clean] body{background:#fdf1de radial-gradient(#f5dcb8 1.2px,transparent 1.7px) 0 0/20px 20px;font-weight:600}
+html[data-theme=clean] h1{font-size:1.55rem;font-weight:800}
+html[data-theme=clean] .gt{background:none;-webkit-text-fill-color:#2f6b4f;color:#2f6b4f}
+html[data-theme=clean] .btn,html[data-theme=clean] .themeSel{border:2px solid var(--ink);background:#fff;font-weight:700;box-shadow:0 3px 0 var(--ink)}
+html[data-theme=clean] .themeSel{box-shadow:none;border-width:1.5px}
+html[data-theme=clean] .btn:active{transform:translateY(3px);box-shadow:none}
+html[data-theme=clean] .btn.pri{background:#ffc2cf;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+html[data-theme=clean] .stats{background:#fff;border:3px solid #ffe2bd;border-radius:22px;box-shadow:0 5px 0 #f4d3a6}
+html[data-theme=clean] .stat{border-color:#f6e4cc}
+html[data-theme=clean] .stat:nth-child(1) b{color:#2f8f5b}
+html[data-theme=clean] .stat:nth-child(2) b{color:#ef6f8f}
+html[data-theme=clean] .stat:nth-child(3) b{color:#e39b1b}
+html[data-theme=clean] .tools input,html[data-theme=clean] .tools select{border:2px solid var(--line);background:#fff;border-radius:16px;font-weight:600}
+html[data-theme=clean] .chip{border:2px solid var(--line);background:#fff;font-weight:700}
+html[data-theme=clean] .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+html[data-theme=clean] .grp{background:#fffdf8;border:3px solid #ffe2bd;border-radius:26px;box-shadow:0 5px 0 #f4d3a6}
+html[data-theme=clean] .cg h3{color:#2f6b4f;font-weight:800;font-size:1rem}
+html[data-theme=clean] .tb th{color:#4a8a69}
+html[data-theme=clean] .tb td:first-child{font-weight:700}
+html[data-theme=clean] .pill{border:2px solid rgba(0,0,0,.1);box-shadow:0 2px 0 rgba(0,0,0,.1)}
+html[data-theme=clean] .pill.w{box-shadow:inset 0 0 0 2px #dccba6,0 2px 0 rgba(0,0,0,.08);border:0}
+html[data-theme=clean] .foot,html[data-theme=clean] #msg{color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1><span>🌼</span> <span class="gt">花田庫存</span></h1><div class="mode" id="mode">訪客模式・僅檢視</div>
+  <select id="theme" class="themeSel">
+    <option value="clean">🧁 奶油手帳</option>
+    <option value="game">🌿 皮克敏遊戲風</option>
+    <option value="pink">🍓 手帳粉嫩</option>
+    <option value="dark">🌙 深色質感</option>
+  </select></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn" id="reload">重新整理</button>
+    <button class="btn pri" id="login">登入管理</button>
+  </div>
+</header>
+<div id="msg"></div>
+<div class="stats" id="stats"></div>
+
+<div class="tools">
+  <input id="q" placeholder="搜尋花種">
+  <select id="view">
+    <option value="compact">版面：緊湊列表</option>
+    <option value="ball">版面：圓球格子</option>
+  </select>
+  <select id="sort">
+    <option value="sheet">遊戲順序</option>
+    <option value="eAsc">精華 低→高</option>
+    <option value="eDesc">精華 高→低</option>
+    <option value="pAsc">花瓣 低→高</option>
+    <option value="pDesc">花瓣 高→低</option>
+  </select>
+  <select id="miss">
+    <option value="gray">缺色：反灰</option>
+    <option value="left">缺色：靠左</option>
+    <option value="spread">缺色：平均分散</option>
+  </select>
+</div>
+<div class="chips" id="chips"></div>
+<div id="adminBar" style="display:none;gap:8px;margin-bottom:14px">
+  <button class="btn" id="addBtn">＋ 新增花種</button>
+  <button class="btn" id="batchBtn">批次貼上</button>
+</div>
+
+<div id="grid"></div>
+<p class="foot">精華＋花瓣低於 <span id="th"></span> 以紅字提醒，精華與花瓣都達 1200 以上會有金圈 ✨<br>最後異動：<span id="upd">－</span></p>
+</main>
+
+<dialog id="edit">
+  <b id="eTitle">編輯</b>
+  <label>花種名稱</label><input id="eName">
+  <label>精華</label><input id="eEss" type="number" min="0">
+  <label>花瓣</label><input id="ePet" type="number" min="0">
+  <div class="acts"><button class="btn" id="eCancel">取消</button><button class="btn pri" id="eSave">儲存</button></div>
+</dialog>
+<dialog id="batch">
+  <b>批次貼上</b>
+  <label>每行一筆：花種,精華,花瓣</label>
+  <textarea id="batchText"></textarea>
+  <div class="acts"><button class="btn" id="bCancel">取消</button><button class="btn pri" id="apply">套用</button></div>
+</dialog>
+
+<script>
+// ★ 把 Apps Script 部署後的「網路應用程式網址」貼在這裡
+const API_URL = "https://script.google.com/macros/s/AKfycbyM_aIMGq6tIiaWC-fb51nczJ6s_WPsfH4hEdxi-PwU_7-Nw9N-zV3zPx79YGyQ165Jdg/exec";
+const LOW = 2000;
+const COLORS = {"白":"#dcdce4","黃":"#f6c744","紅":"#ec5b6b","藍":"#4b7be0"};
+const colorOf = n => COLORS[n[0]] || (n.startsWith("特殊") ? "#ff8aa8" : "#c4c4cc");
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+$("th").textContent = LOW;
+
+let rows = [], pw = "", admin = false, color = "全部", editIdx = -1;
+const DEMO = [
+  {name:"白色酢漿草",essence:982,petal:1174},{name:"黃色酢漿草",essence:785,petal:1195},
+  {name:"紅色酢漿草",essence:880,petal:1020},{name:"藍色酢漿草",essence:906,petal:1017}
+];
+
+$("chips").innerHTML = ["全部","白","黃","紅","藍"].map(c =>
+  `<button class="chip" data-c="${c}">${c==="全部"?"":`<span class="dot" style="--c:${COLORS[c]}"></span>`}${c==="全部"?"全部":""}</button>`).join("");
+
+async function load(){
+  say("讀取中…");
+  try{
+    if(!API_URL){ rows = DEMO; say("示範資料（尚未設定 API_URL）"); }
+    else{
+      const r = await fetch(API_URL + "?t=" + Date.now());
+      rows = (await r.json()).rows; say("");
+    }
+  }catch(e){ say("讀取失敗：" + e.message); }
+  render();
+}
+async function post(body){
+  const r = await fetch(API_URL, {method:"POST", body:JSON.stringify({...body, pw})});
+  return r.json();
+}
+
+const COLS = ["白","黃","紅","藍"];
+const hasColor = n => /^[白黃紅藍]色/.test(n);
+
+function cellHTML(r, label){
+  const low = r.essence + r.petal < LOW;
+  return `<button class="cell ${low?"low":""} ${r.essence>=1200&&r.petal>=1200?"max":""}" data-i="${r.i}" style="--c:${colorOf(r.name)}">
+    <div class="top">${r.petal ? "🌸 "+r.petal.toLocaleString() : ""}</div>
+    <div class="ball"><i></i><span class="badge">${r.essence.toLocaleString()}</span></div>
+    <div class="name">${label}</div></button>`;
+}
+
+// 依花種分組，組內固定 白黃紅藍 順序
+function makeGroups(list, k){
+  const species = new Set(rows.filter(r => hasColor(r.name)).map(r => r.name.slice(2)));
+  const map = new Map();
+  list.forEach(r => {
+    let s, c = null;
+    if(hasColor(r.name)){ s = r.name.slice(2); c = r.name[0]; }
+    else if(species.has(r.name)){ s = r.name; c = "紅"; }
+    else s = "其他";
+    if(!map.has(s)) map.set(s, {s, items:[], others:[], all:[]});
+    const g = map.get(s); g.all.push(r);
+    if(c) g.items[COLS.indexOf(c)] = r; else g.others.push(r);
+  });
+  let gs = [...map.values()];
+  const other = gs.filter(g => g.s === "其他"); gs = gs.filter(g => g.s !== "其他");
+  if(k) gs.sort((a,b) => Math.min(...a.all.map(k)) - Math.min(...b.all.map(k)));
+  return gs.concat(other);
+}
+
+function pillHTML(c){
+  const cls = c === "白" ? "w" : c === "黃" ? "y" : "";
+  return `<span class="pill ${cls}" style="--c:${COLORS[c]}"><b>♥</b>${c}</span>`;
+}
+function rowHTML(r, label){
+  const low = r.essence + r.petal < LOW, mx = r.essence >= 1200 && r.petal >= 1200;
+  return `<tr data-i="${r.i}" class="${low?"low":""} ${mx?"max":""}"><td>${label}</td><td>${r.essence.toLocaleString()}</td><td>${r.petal.toLocaleString()}</td></tr>`;
+}
+
+function render(){
+  document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.c === color));
+  const kw = $("q").value.trim(), s = $("sort").value;
+  const k = {eAsc:r=>r.essence, eDesc:r=>-r.essence, pAsc:r=>r.petal, pDesc:r=>-r.petal}[s];
+  let list = rows.map((r,i)=>({...r,i})).filter(r => r.name.includes(kw));
+
+  const E = rows.reduce((a,r)=>a+r.essence,0), P = rows.reduce((a,r)=>a+r.petal,0);
+  const low = rows.filter(r=>r.essence+r.petal<LOW).length;
+  $("stats").innerHTML = [["花種",rows.length],["精華",E],["花瓣",P],["偏低",low]]
+    .map(([a,b])=>`<div class="stat"><b>${b.toLocaleString()}</b><span>${a}</span></div>`).join("");
+  const ts = rows.map(r=>r.updated).filter(Boolean).sort().pop();
+  $("upd").textContent = ts ? new Date(ts).toLocaleString() : "－";
+
+  const compact = $("view").value === "compact";
+  $("miss").style.display = compact ? "none" : "";
+  if(compact){
+    const none = '<p style="text-align:center;color:var(--sub)">沒有資料</p>';
+    const head = '<tr><th></th><th>精華</th><th>花瓣</th></tr>';
+    if(color !== "全部"){
+      list = list.filter(r => r.name.startsWith(color));
+      if(k) list.sort((a,b) => k(a) - k(b));
+      $("grid").innerHTML = list.length ? `<div class="cards"><section class="grp cg wide"><table class="tb">${head}${list.map(r => rowHTML(r, r.name)).join("")}</table></section></div>` : none;
+      return;
+    }
+    const gs = makeGroups(list, k);
+    $("grid").innerHTML = gs.length ? '<div class="cards">' + gs.map((g, gi) => {
+      const body = (g.s === "其他" ? "" : [0,1,2,3].filter(i => g.items[i]).map(i => rowHTML(g.items[i], pillHTML(COLS[i]))).join(""))
+        + g.others.map(r => rowHTML(r, r.name)).join("");
+      return `<section class="grp cg${g.s==="其他"?" wide":""}" style="animation-delay:${Math.min(gi,12)*35}ms"><h3>🌸 ${g.s}</h3><table class="tb">${head}${body}</table></section>`;
+    }).join("") + '</div>' : none;
+    return;
+  }
+  let html;
+  if(color !== "全部"){            // 單一顏色：平鋪 4 欄
+    list = list.filter(r => r.name.startsWith(color));
+    if(k) list.sort((a,b) => k(a) - k(b));
+    html = `<div class="grid">${list.map(r => cellHTML(r, r.name)).join("")}</div>`;
+  }else{                           // 全部：依花種分組
+    const mode = $("miss").value;
+    html = makeGroups(list, k).map((g, gi) => {
+      let cells = "", style = "";
+      if(g.s !== "其他"){
+        const have = [0,1,2,3].filter(i => g.items[i]);
+        if(mode === "gray")
+          cells = [0,1,2,3].map(i => g.items[i] ? cellHTML(g.items[i], COLS[i]+"色")
+            : `<div class="cell empty" style="--c:#c4c4cc"><div class="top"></div><div class="ball"><i></i><span class="badge">－</span></div><div class="name">${COLS[i]}色</div></div>`).join("");
+        else{
+          cells = have.map(i => cellHTML(g.items[i], COLS[i]+"色")).join("");
+          if(mode === "spread" && have.length) style = ` style="grid-template-columns:repeat(${have.length},1fr)"`;
+        }
+      }
+      return `<section class="grp" style="animation-delay:${Math.min(gi,12)*35}ms"><h3>${g.s}</h3><div class="grid"${style}>${cells}`
+        + g.others.map(r => cellHTML(r, r.name)).join("") + `</div></section>`;
+    }).join("");
+  }
+  $("grid").innerHTML = list.length ? html : '<p style="text-align:center;color:var(--sub)">沒有資料</p>';
+}
+
+document.addEventListener("click", async e => {
+  const chip = e.target.closest(".chip");
+  if(chip){ color = chip.dataset.c; render(); return; }
+  const cell = e.target.closest("[data-i]");
+  if(cell && admin){ openEdit(+cell.dataset.i); }
+});
+
+function openEdit(i){
+  editIdx = i;
+  const r = i >= 0 ? rows[i] : {name:"", essence:0, petal:0};
+  $("eTitle").textContent = i >= 0 ? "編輯庫存" : "新增花種";
+  $("eName").value = r.name; $("eName").disabled = i >= 0;
+  $("eEss").value = r.essence; $("ePet").value = r.petal;
+  $("edit").showModal();
+}
+$("eCancel").onclick = () => $("edit").close();
+$("eSave").onclick = async () => {
+  const row = {name:$("eName").value.trim(), essence:Math.max(0,+$("eEss").value||0), petal:Math.max(0,+$("ePet").value||0)};
+  if(!row.name) return;
+  $("edit").close(); say("儲存中…");
+  const res = await post({action:"update", rows:[row]});
+  if(!res.ok) return say("❌ " + res.error);
+  const now = new Date().toISOString();
+  if(editIdx >= 0) Object.assign(rows[editIdx], row, {updated:now});
+  else rows.push({...row, updated:now});
+  say("已儲存"); render();
+};
+
+$("login").onclick = async () => {
+  if(admin){ admin = false; pw = ""; }
+  else{
+    if(!API_URL) return say("請先設定 API_URL");
+    const p = prompt("請輸入管理密碼"); if(!p) return;
+    pw = p; const res = await post({action:"login"});
+    if(!res.ok){ pw = ""; return say("密碼錯誤"); }
+    admin = true;
+  }
+  document.body.classList.toggle("admin", admin);
+  $("mode").textContent = admin ? "管理模式・點花球即可修改" : "訪客模式・僅檢視";
+  $("login").textContent = admin ? "登出" : "登入管理";
+  $("adminBar").style.display = admin ? "flex" : "none";
+};
+
+$("addBtn").onclick = () => openEdit(-1);
+$("batchBtn").onclick = () => $("batch").showModal();
+$("bCancel").onclick = () => $("batch").close();
+$("apply").onclick = async () => {
+  const list = $("batchText").value.split("\n").map(l => l.split(/[,\t，]/).map(x => x.trim()))
+    .filter(a => a[0] && a.length >= 3).map(a => ({name:a[0], essence:+a[1]||0, petal:+a[2]||0}));
+  if(!list.length) return say("格式不正確");
+  $("batch").close(); say("寫入中…");
+  const res = await post({action:"batch", rows:list});
+  if(res.ok){ $("batchText").value = ""; await load(); say("已套用 " + list.length + " 筆"); }
+  else say("❌ " + res.error);
+};
+
+function setTheme(t){
+  document.documentElement.dataset.theme = t; $("theme").value = t;
+  try{ localStorage.setItem("theme", t); }catch(e){}
+}
+let saved = "clean"; try{ saved = localStorage.getItem("theme") || "clean"; }catch(e){}
+setTheme(saved);
+$("theme").onchange = e => setTheme(e.target.value);
+$("reload").onclick = load; $("q").oninput = render; $("sort").onchange = render; $("miss").onchange = render; $("view").onchange = render;
+load();
+</script>
+</body>
+</html>
